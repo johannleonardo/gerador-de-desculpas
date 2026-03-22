@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadastre-se | Desculpa.AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="justify-content: center;">
+  <div class="glow-effect glow-top"></div>
+  <div class="glow-effect glow-bottom"></div>
+
+  <div class="glass-container animate-slide-up" style="max-width: 450px; width: 100%; margin: 0 auto;">
+    <h2 class="text-center">Criar Conta</h2>
+    <p class="text-center" style="font-size: 0.9rem;">Junte-se a milhares evadindo compromissos.</p>
+    
+    <form id="register-form">
+      <div class="form-group">
+        <label for="name">Nome completo</label>
+        <input type="text" id="name" class="form-control" required placeholder="Seu nome">
+      </div>
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" class="form-control" required placeholder="exemplo@email.com">
+      </div>
+      <div class="form-group" style="margin-bottom: 0.5rem;">
+        <label for="password">Senha</label>
+        <input type="password" id="password" class="form-control" required placeholder="Crie uma senha forte">
+      </div>
+      
+      <!-- Feedback visual de senha -->
+      <div id="password-feedback" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; padding-left: 0.5rem; display: none;">
+        <div style="height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-bottom: 0.5rem; overflow: hidden;">
+          <div id="strength-bar" style="height: 100%; width: 0%; transition: all 0.3s ease; background: var(--error);"></div>
+        </div>
+        <ul style="list-style: none; padding: 0; margin: 0; line-height: 1.4;">
+          <li id="req-length">❌ Mínimo de 8 caracteres</li>
+          <li id="req-upper">❌ Pelo menos uma letra maiúscula</li>
+          <li id="req-number">❌ Pelo menos um número</li>
+          <li id="req-special">❌ Pelo menos um caractere especial (!@#$%)</li>
+        </ul>
+      </div>
+
+      <div class="form-group">
+        <label for="password-confirm">Confirme sua senha</label>
+        <input type="password" id="password-confirm" class="form-control" required placeholder="Repita sua senha">
+        <small id="match-feedback" style="color: var(--error); display: none; margin-top: 0.25rem;">As senhas não coincidem.</small>
+      </div>
+      
+      <button type="submit" class="btn btn-primary btn-block mb-4" id="submit-btn" disabled style="opacity: 0.5; cursor: not-allowed;">
+        <span>Criar conta</span>
+      </button>
+    </form>
+    
+    <p class="text-center" style="font-size: 0.875rem;">Já tem uma conta? <a href="/login.html" style="color: var(--primary);">Entrar</a></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const passwordInput = document.getElementById('password');
+    const confirmInput = document.getElementById('password-confirm');
+    const submitBtn = document.getElementById('submit-btn');
+    const matchFeedback = document.getElementById('match-feedback');
+    const feedbackBox = document.getElementById('password-feedback');
+    const strengthBar = document.getElementById('strength-bar');
+
+    let isPasswordValid = false;
+
+    // Email regex validation function
+    const validateEmail = (email) => {
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return re.test(email);
+    };
+
+    // Password strength logic
+    passwordInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      feedbackBox.style.display = 'block';
+
+      const hasLength = val.length >= 8;
+      const hasUpper = /[A-Z]/.test(val);
+      const hasNumber = /[0-9]/.test(val);
+      const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(val);
+
+      document.getElementById('req-length').textContent = (hasLength ? '✅' : '❌') + ' Mínimo de 8 caracteres';
+      document.getElementById('req-upper').textContent = (hasUpper ? '✅' : '❌') + ' Pelo menos uma letra maiúscula';
+      document.getElementById('req-number').textContent = (hasNumber ? '✅' : '❌') + ' Pelo menos um número';
+      document.getElementById('req-special').textContent = (hasSpecial ? '✅' : '❌') + ' Pelo menos um caractere especial (!@#$%)';
+
+      const conditionsMet = [hasLength, hasUpper, hasNumber, hasSpecial].filter(Boolean).length;
+      
+      if (conditionsMet === 0) { strengthBar.style.width = '0%'; }
+      else if (conditionsMet === 1) { strengthBar.style.width = '25%'; strengthBar.style.background = '#ef4444'; }
+      else if (conditionsMet === 2) { strengthBar.style.width = '50%'; strengthBar.style.background = '#f59e0b'; }
+      else if (conditionsMet === 3) { strengthBar.style.width = '75%'; strengthBar.style.background = '#f59e0b'; }
+      else if (conditionsMet === 4) { strengthBar.style.width = '100%'; strengthBar.style.background = '#10b981'; }
+
+      isPasswordValid = (conditionsMet === 4);
+      checkFormState();
+    });
+
+    // Password match logic
+    const checkMatch = () => {
+      if (confirmInput.value.length > 0 && confirmInput.value !== passwordInput.value) {
+        matchFeedback.style.display = 'block';
+      } else {
+        matchFeedback.style.display = 'none';
+      }
+      checkFormState();
+    };
+    confirmInput.addEventListener('input', checkMatch);
+    passwordInput.addEventListener('input', checkMatch);
+
+    const checkFormState = () => {
+      const email = document.getElementById('email').value;
+      const isEmailValid = validateEmail(email);
+      const isMatch = (passwordInput.value === confirmInput.value && confirmInput.value.length > 0);
+      
+      if (isPasswordValid && isMatch && isEmailValid) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.5';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+    };
+    
+    document.getElementById('email').addEventListener('input', checkFormState);
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (!isPasswordValid || passwordInput.value !== confirmInput.value) {
+        api.showToast('Por favor, atenda aos requisitos de senha.', 'error');
+        return;
+      }
+
+      const btn = submitBtn;
+      btn.innerHTML = '<div class="loader"></div>';
+      btn.disabled = true;
+
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const pass = passwordInput.value;
+
+      try {
+        const res = await api.register(name, email, pass);
+        if (res.error) {
+          api.showToast(res.error, 'error');
+          btn.innerHTML = '<span>Criar conta</span>';
+          btn.disabled = false;
+        } else {
+          api.showToast('Conta criada! Redirecionando...');
+          localStorage.setItem('token', res.token);
+          setTimeout(() => window.location.href = '/generator.html', 1500);
+        }
+      } catch (err) {
+        api.showToast('Erro interno no servidor', 'error');
+        btn.innerHTML = '<span>Criar conta</span>';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

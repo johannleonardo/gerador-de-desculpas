@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador | Desculpa.AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .excuse-result {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 12px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--primary);
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    
+    .history-list {
+      margin-top: 2rem;
+      text-align: left;
+    }
+    .history-item {
+      padding: 1rem;
+      border-bottom: 1px solid var(--surface-border);
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .situation-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-effect glow-top"></div>
+  <div class="glow-effect glow-bottom"></div>
+
+  <nav class="navbar">
+    <a href="/" class="navbar-brand">Desculpa.AI</a>
+    <div class="nav-links" style="display: flex; gap: 1.5rem; align-items: center;">
+      <a href="/gerenciar.html" style="color: white; text-decoration: none; font-weight: 600;">Minhas Desculpas</a>
+      <button id="logout-btn" class="btn btn-outline" style="padding: 0.5rem 1rem;">Sair</button>
+    </div>
+  </nav>
+
+  <main class="main-content" style="flex-direction: column; align-items: stretch; max-width: 800px;">
+    
+    <!-- Generator Block -->
+    <div class="glass-container animate-slide-up" style="margin-bottom: 2rem;">
+      <h2 class="text-center">Gerador de Desculpas</h2>
+      <p class="text-center">Descreva brevemente a situação da qual quer se livrar.</p>
+      
+      <form id="generator-form">
+        <div class="form-group flex justify-center gap-4 align-center">
+          <input type="text" id="situation" class="form-control" placeholder="Ex: jantar da firma, reunião às 8h..." required style="flex: 1;">
+          <button type="submit" class="btn btn-primary" id="generate-btn">Gerar!</button>
+        </div>
+      </form>
+      
+      <div id="resultBox" class="excuse-result hidden">
+        <!-- Rendered excuse goes here -->
+      </div>
+    </div>
+    
+    <!-- Actions Block -->
+    <div class="animate-slide-up text-center" style="animation-delay: 0.2s; margin-top: 1rem;">
+      <a href="/gerenciar.html" class="btn btn-outline">Ver e Gerenciar Todas as Desculpas</a>
+    </div>
+    
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Proteger a rota
+      if (!localStorage.getItem('token')) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+      });
+
+      document.getElementById('generator-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('generate-btn');
+        const situation = document.getElementById('situation').value;
+        const resultBox = document.getElementById('resultBox');
+        
+        btn.innerHTML = '<div class="loader" style="width: 15px; height: 15px;"></div>';
+        btn.disabled = true;
+
+        try {
+          const res = await api.generateExcuse(situation);
+          if (res.error) {
+            api.showToast(res.error, 'error');
+          } else {
+            resultBox.textContent = `"${res.generated_excuse}"`;
+            resultBox.classList.remove('hidden');
+            resultBox.classList.add('animate-slide-up');
+          }
+        } catch (err) {
+          api.showToast('Ocorreu um erro.', 'error');
+        } finally {
+          btn.innerHTML = 'Gerar!';
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

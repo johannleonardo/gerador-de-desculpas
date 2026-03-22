@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar | Desculpa.AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="justify-content: center;">
+  <div class="glow-effect glow-top"></div>
+  <div class="glow-effect glow-bottom"></div>
+
+  <div class="glass-container animate-slide-up" style="max-width: 450px; width: 100%; margin: 0 auto;">
+    <h2 class="text-center">Bem-vindo(a) de volta</h2>
+    <p class="text-center" style="font-size: 0.9rem;">Acesse seu arsenal de desculpas.</p>
+    
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" class="form-control" required placeholder="exemplo@email.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Senha</label>
+        <input type="password" id="password" class="form-control" required placeholder="Sua senha">
+      </div>
+      
+      <button type="submit" class="btn btn-primary btn-block mb-4" id="submit-btn">
+        <span>Entrar</span>
+      </button>
+    </form>
+    
+    <p class="text-center" style="font-size: 0.875rem;">Não tem uma conta? <a href="/register.html" style="color: var(--primary);">Cadastre-se</a></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      btn.innerHTML = '<div class="loader"></div>';
+      btn.disabled = true;
+
+      const email = document.getElementById('email').value;
+      const pass = document.getElementById('password').value;
+
+      try {
+        const res = await api.login(email, pass);
+        if (res.error) {
+          api.showToast(res.error, 'error');
+          btn.innerHTML = '<span>Entrar</span>';
+          btn.disabled = false;
+        } else {
+          api.showToast('Bem vindo!');
+          localStorage.setItem('token', res.token);
+          setTimeout(() => window.location.href = '/generator.html', 1000);
+        }
+      } catch (err) {
+        api.showToast('Erro interno no servidor', 'error');
+        btn.innerHTML = '<span>Entrar</span>';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

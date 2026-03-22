@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar | Desculpa.AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 1.5rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th, td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--surface-border);
+    }
+    th {
+      color: var(--primary);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+    }
+    td {
+      font-size: 1.05rem;
+      color: #f8fafc;
+      vertical-align: middle;
+    }
+    .action-btns {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .btn-small {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+    .btn-copy { background: #3b82f6; color: white; border: none; cursor: pointer; }
+    .btn-copy:hover { background: #2563eb; }
+    .btn-danger { background: var(--error); color: white; border: none; cursor: pointer; }
+    .btn-danger:hover { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="glow-effect glow-top"></div>
+  <div class="glow-effect glow-bottom"></div>
+
+  <nav class="navbar">
+    <a href="/" class="navbar-brand">Desculpa.AI</a>
+    <div class="nav-links" style="display: flex; gap: 1.5rem; align-items: center;">
+      <a href="/generator.html" style="color: white; text-decoration: none; font-weight: 600;">Nova Desculpa</a>
+      <button id="logout-btn" class="btn btn-outline" style="padding: 0.5rem 1rem;">Sair</button>
+    </div>
+  </nav>
+
+  <main class="main-content" style="flex-direction: column; align-items: stretch; max-width: 1000px;">
+    
+    <div class="glass-container animate-slide-up">
+      <h2 style="margin-bottom: 0.5rem;">Gerenciar Desculpas</h2>
+      <p>Tenha todas as suas desculpas salvas em mãos, copie para a área de transferência rapidamente.</p>
+      
+      <div class="table-container">
+        <table id="excuses-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">Situação</th>
+              <th style="width: 55%;">Desculpa Gerada</th>
+              <th style="width: 20%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <!-- Linhas Injetadas via JS -->
+          </tbody>
+        </table>
+      </div>
+      
+    </div>
+    
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!localStorage.getItem('token')) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+      });
+
+      loadTable();
+    });
+
+    async function loadTable() {
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center">Carregando desculpas... <span class="loader" style="width: 15px; height: 15px; margin-left: 10px;"></span></td></tr>';
+      
+      try {
+        const data = await api.getExcuses();
+        if (data.error) throw new Error(data.error);
+        
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding: 2rem;">Nenhuma desculpa salva ainda no seu histórico.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.map(item => `
+          <tr id="row-${item.id}">
+            <td style="color: var(--text-muted); font-size: 0.95rem;">${item.situation}</td>
+            <td style="font-weight: 600;">"${item.generated_excuse}"</td>
+            <td>
+              <div class="action-btns">
+                <button class="btn-small btn-copy" onclick="copyExcuse('${escapeHtml(item.generated_excuse)}')">Copiar</button>
+                <button class="btn-small btn-danger" onclick="deleteExcuse(${item.id})">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="color:var(--error);">Erro ao carregar desculpas.</td></tr>';
+      }
+    }
+
+    async function deleteExcuse(id) {
+      if(!confirm("Tem certeza que deseja apagar essa desculpa do histórico?")) return;
+      
+      try {
+        const res = await api.deleteExcuse(id);
+        if(res.error) {
+          api.showToast(res.error, 'error');
+        } else {
+          api.showToast('Desculpa excluída com sucesso!');
+          const row = document.getElementById(`row-${id}`);
+          if(row) {
+             row.style.opacity = '0';
+             setTimeout(() => row.remove(), 300);
+          }
+        }
+      } catch (err) {
+        api.showToast('Falha na comunicação com o servidor.', 'error');
+      }
+    }
+
+    function copyExcuse(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        api.showToast('Copiado para a área de transferência!');
+      }).catch(err => {
+        api.showToast('Não foi possível copiar.', 'error');
+      });
+    }
+
+    // Helper for strings
+    function escapeHtml(unsafe) {
+      return unsafe
+           .replace(/&/g, "&amp;")
+           .replace(/</g, "&lt;")
+           .replace(/>/g, "&gt;")
+           .replace(/"/g, "&quot;")
+           .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
